@@ -1,0 +1,48 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  // role: VIEWER | ANALYST | ADMIN
+  role      String   @default("VIEWER")
+  // status: ACTIVE | INACTIVE
+  status    String   @default("ACTIVE")
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  records FinancialRecord[]
+}
+
+model FinancialRecord {
+  id          String   @id @default(cuid())
+  amount      Float
+  // type: INCOME | EXPENSE
+  type        String
+  category    String
+  date        DateTime
+  description String?
+  isDeleted   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  // Indexes for common query patterns
+  @@index([isDeleted, date])       // list queries always filter isDeleted + sort by date
+  @@index([type])                  // filter by INCOME | EXPENSE
+  @@index([category])              // filter by category name
+  @@index([createdById])           // FK lookup
+}
